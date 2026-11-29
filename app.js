@@ -116,6 +116,7 @@
   function toast(msg) {
     var el = $('#toast');
     el.textContent = msg;
+    el.classList.remove('has-action');
     el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(function () { el.classList.remove('show'); }, 2400);
@@ -173,6 +174,183 @@
     applyTheme(cur === 'dark' ? 'light' : 'dark');
   });
 
+  /* ---------------- SİLMƏ + "GERİ AL" ---------------- */
+  function toastUndo(msg, undo) {
+    var el = $('#toast');
+    el.textContent = '';
+    var sp = document.createElement('span');
+    sp.textContent = msg;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo';
+    btn.textContent = 'Geri al';
+    btn.addEventListener('click', function () {
+      undo();
+      toast('Bərpa olundu');
+    });
+    el.appendChild(sp);
+    el.appendChild(btn);
+    el.classList.add('show', 'has-action');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('show', 'has-action'); }, 5200);
+  }
+
+  // key: 'notes' | 'todos' | 'reminders'
+  function removeWithUndo(key, label, id) {
+    var list = state[key];
+    var idx = list.findIndex(function (x) { return x.id === id; });
+    if (idx < 0) return;
+    var item = list[idx];
+    state[key] = list.filter(function (x) { return x.id !== id; });
+    save(KEYS[key], state[key]);
+    renderAll();
+    toastUndo(label + ' silindi', function () {
+      var cur = state[key];
+      cur.splice(Math.min(idx, cur.length), 0, item);
+      save(KEYS[key], cur);
+      renderAll();
+    });
+  }
+
+  /* ---------------- iPHONE ÜSLUBUNDA SWIPE ----------------
+     Sola çək  → sağda qırmızı zibil qabı (uzun çəksən birbaşa silinir)
+     Sağa çək  → solda ikinci əməl (not: sancaq, tapşırıq/xatırlatma: tamamla)       */
+  var Swipe = (function () {
+    var ACT_W = 84;
+    var openRow = null;
+    var ICON = {
+      trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+      pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3.5 3.5V15h-11v-2.5L10 9z"/></svg>',
+      unpin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3.5 3.5V15h-11v-2.5L10 9z"/><path d="M3 3l18 18"/></svg>',
+      check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+      undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3.5 13A9 9 0 1 0 6 6.3"/></svg>'
+    };
+
+    document.addEventListener('pointerdown', function (e) {
+      if (openRow && !openRow.el.contains(e.target)) openRow.close();
+    }, true);
+
+    function layer(cls, color, icon, radius) {
+      var d = document.createElement('div');
+      d.className = 'sw-act ' + cls;
+      d.setAttribute('role', 'button');
+      d.style.borderRadius = radius;
+      if (color) d.style.background = color;
+      d.innerHTML = '<span class="sw-ico">' + ICON[icon] + '</span>';
+      return d;
+    }
+
+    function build(card, opts) {
+      var id = card.dataset.id;
+      var row = document.createElement('div');
+      row.className = 'swipe-row';
+      card.parentNode.insertBefore(row, card);
+      var radius = getComputedStyle(card).borderRadius;
+
+      var del = layer('sw-del', '#FF3B30', 'trash', radius);
+      var alt = null;
+      var altCfg = opts.right ? opts.right(id, card) : null;
+      if (altCfg) alt = layer('sw-alt', altCfg.color, altCfg.icon, radius);
+      row.appendChild(del);
+      if (alt) row.appendChild(alt);
+      row.appendChild(card);
+      card.classList.add('swipe-card');
+
+      var cur = 0, W = 0;
+      var sx = 0, sy = 0, sx0 = 0, pid = null;
+      var tracking = false, horiz = false, vx = 0, lastX = 0, lastT = 0;
+      var api = { el: row, close: function () { setX(0, true); } };
+
+      function setX(px, animate) {
+        row.classList.toggle('anim', !!animate);
+        card.style.transform = px ? 'translate3d(' + px + 'px,0,0)' : '';
+        del.style.width = Math.max(0, -px) + 'px';
+        if (alt) alt.style.width = Math.max(0, px) + 'px';
+        cur = px;
+        if (px !== 0) openRow = api;
+        else if (openRow === api) openRow = null;
+      }
+
+      function fullDelete() {
+        row.classList.add('leaving');
+        setX(-(row.offsetWidth + 8), true);
+        setTimeout(function () { opts.onDelete(id); }, 240);
+      }
+      function runAlt() {
+        setX(0, true);
+        setTimeout(function () { altCfg.run(card); }, 180);
+      }
+
+      card.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (openRow && openRow !== api) openRow.close();
+        tracking = true; horiz = false; row._moved = false;
+        sx = e.clientX; sy = e.clientY; sx0 = cur; W = row.offsetWidth;
+        lastX = sx; lastT = e.timeStamp; vx = 0; pid = e.pointerId;
+      });
+
+      card.addEventListener('pointermove', function (e) {
+        if (!tracking || e.pointerId !== pid) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        if (!horiz) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { tracking = false; return; }   // dikey sürüşdürmə
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            horiz = true;
+            row._moved = true;
+            row.classList.add('dragging');
+            try { card.setPointerCapture(pid); } catch (err) {}
+          } else return;
+        }
+        var x = sx0 + dx;
+        if (x > 0 && !alt) x = x * 0.22;                 // ikinci əməl yoxdursa rezistans
+        x = Math.max(-W, Math.min(alt ? W : W * 0.3, x));
+        setX(x, false);
+        var dt = Math.max(1, e.timeStamp - lastT);
+        vx = (e.clientX - lastX) / dt;
+        lastX = e.clientX; lastT = e.timeStamp;
+      });
+
+      function end(e) {
+        if (!tracking || (e && e.pointerId !== pid)) return;
+        tracking = false;
+        if (!horiz) return;
+        horiz = false;
+        row.classList.remove('dragging');
+        try { card.releasePointerCapture(pid); } catch (err) {}
+        var x = cur;
+        if (x < 0) {
+          if (x < -W * 0.55 || (vx < -1.1 && x < -ACT_W)) fullDelete();
+          else if (vx > 0.5) setX(0, true);
+          else if (vx < -0.5 || x < -ACT_W * 0.5) setX(-ACT_W, true);
+          else setX(0, true);
+        } else if (x > 0) {
+          if (!alt) { setX(0, true); return; }
+          if (x > W * 0.5 || (vx > 1.1 && x > ACT_W)) runAlt();
+          else if (vx < -0.5) setX(0, true);
+          else if (vx > 0.5 || x > ACT_W * 0.5) setX(ACT_W, true);
+          else setX(0, true);
+        } else setX(0, true);
+      }
+      card.addEventListener('pointerup', end);
+      card.addEventListener('pointercancel', end);
+
+      // Sürüşdürmədən sonrakı "klik" və ya açıq sətrə toxunuş → notu açmasın
+      row.addEventListener('click', function (e) {
+        if (e.target.closest('.sw-del')) { e.stopPropagation(); fullDelete(); return; }
+        if (e.target.closest('.sw-alt')) { e.stopPropagation(); runAlt(); return; }
+        if (row._moved) { row._moved = false; e.stopPropagation(); e.preventDefault(); return; }
+        if (cur !== 0) { e.stopPropagation(); e.preventDefault(); setX(0, true); }
+      }, true);
+    }
+
+    return {
+      enhance: function (container, selector, opts) {
+        if (openRow && !document.body.contains(openRow.el)) openRow = null;
+        Array.prototype.forEach.call(container.querySelectorAll(selector), function (card) { build(card, opts); });
+      }
+    };
+  })();
+
   /* ---------------- RENDER: NOTLAR ---------------- */
   function renderNotes() {
     var grid = $('#notesGrid');
@@ -202,6 +380,25 @@
 
     $$('.note-card', grid).forEach(function (card) {
       card.addEventListener('click', function () { openNote(card.dataset.id); });
+    });
+
+    Swipe.enhance(grid, '.note-card', {
+      onDelete: function (id) { removeWithUndo('notes', 'Not', id); },
+      right: function (id) {
+        var n = state.notes.find(function (x) { return x.id === id; });
+        var pinned = !!(n && n.pinned);
+        return {
+          color: pinned ? '#8E8E93' : '#FF9F0A',
+          icon: pinned ? 'unpin' : 'pin',
+          run: function () {
+            if (!n) return;
+            n.pinned = !n.pinned;
+            save(KEYS.notes, state.notes);
+            renderNotes();
+            toast(n.pinned ? 'Not sancaqlandı' : 'Sancaq götürüldü');
+          }
+        };
+      }
     });
   }
 
@@ -287,13 +484,10 @@
   $('#btnDeleteNote').addEventListener('click', function () {
     var n = state.editingNote;
     if (!n) return;
-    if (!confirm('Bu notu silmək istəyirsiniz?')) return;
-    state.notes = state.notes.filter(function (x) { return x.id !== n.id; });
-    save(KEYS.notes, state.notes);
+    clearTimeout(noteSaveTimer);
     state.editingNote = null;
     closeModal('noteModal');
-    renderNotes();
-    toast('Not silindi');
+    removeWithUndo('notes', 'Not', n.id);
   });
 
   /* ---------------- ƏQLLİ HESABLAYAN DƏFTƏR ---------------- */
@@ -740,6 +934,19 @@
       });
       $('.todo-body', item).addEventListener('click', function () { openTodo(id); });
     });
+
+    Swipe.enhance(list, '.todo-item', {
+      onDelete: function (id) { removeWithUndo('todos', 'Tapşırıq', id); },
+      right: function (id) {
+        var t = state.todos.find(function (x) { return x.id === id; });
+        var done = !!(t && t.done);
+        return {
+          color: done ? '#8E8E93' : '#34C759',
+          icon: done ? 'undo' : 'check',
+          run: function (card) { $('.todo-check', card).click(); }
+        };
+      }
+    });
   }
 
   $('#todosSearch').addEventListener('input', function (e) {
@@ -794,13 +1001,9 @@
   $('#btnDeleteTodo').addEventListener('click', function () {
     var t = state.editingTodo;
     if (!t) return;
-    if (!confirm('Bu tapşırığı silmək istəyirsiniz?')) return;
-    state.todos = state.todos.filter(function (x) { return x.id !== t.id; });
-    save(KEYS.todos, state.todos);
     state.editingTodo = null;
     closeModal('todoModal');
-    renderTodos();
-    toast('Tapşırıq silindi');
+    removeWithUndo('todos', 'Tapşırıq', t.id);
   });
 
   /* ---------------- RENDER: XATIRLATMALAR ---------------- */
@@ -843,6 +1046,19 @@
         if (r.done) advanceRepeat(r);
       });
       $('.reminder-body', item).addEventListener('click', function () { openReminder(id); });
+    });
+
+    Swipe.enhance(list, '.reminder-item', {
+      onDelete: function (id) { removeWithUndo('reminders', 'Xatırlatma', id); },
+      right: function (id) {
+        var r = state.reminders.find(function (x) { return x.id === id; });
+        var done = !!(r && r.done);
+        return {
+          color: done ? '#8E8E93' : '#34C759',
+          icon: done ? 'undo' : 'check',
+          run: function (card) { $('.todo-check', card).click(); }
+        };
+      }
     });
   }
 
@@ -903,13 +1119,9 @@
   $('#btnDeleteReminder').addEventListener('click', function () {
     var r = state.editingReminder;
     if (!r) return;
-    if (!confirm('Bu xatırlatmanı silmək istəyirsiniz?')) return;
-    state.reminders = state.reminders.filter(function (x) { return x.id !== r.id; });
-    save(KEYS.reminders, state.reminders);
     state.editingReminder = null;
     closeModal('reminderModal');
-    renderReminders();
-    toast('Xatırlatma silindi');
+    removeWithUndo('reminders', 'Xatırlatma', r.id);
   });
 
   /* ---------------- XATIRLATMA YOXLAMA ---------------- */

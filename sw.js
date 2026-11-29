@@ -1,5 +1,5 @@
 /* ============ YADDAŞ — SERVICE WORKER ============ */
-var CACHE = 'yaddash-v5';
+var CACHE = 'yaddash-v6';
 var ASSETS = [
   './',
   './index.html',

@@ -1572,3 +1572,84 @@ html[data-theme="dark"] { --grid: rgba(255, 255, 255, 0.055); --paper: #000000; 
 .rate-row label { flex: 0 0 74px; font-size: 14px; color: var(--text-2); }
 .rate-row .rate-input { margin: 0; padding: 8px 10px; font-size: 15px; min-height: 0; width: 100%; }
 .backup-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+/* ==================================================================
+   v1.3 — iPhone üslubunda swipe əməlləri
+   ================================================================== */
+.swipe-row {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  touch-action: pan-y;               /* dikey sürüşdürmə brauzerə, üfüqi bizə */
+}
+.swipe-row > .swipe-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  will-change: transform;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.swipe-row.anim > .swipe-card {
+  transition: transform 0.36s cubic-bezier(0.22, 0.9, 0.28, 1),
+    box-shadow 0.28s var(--ease-out), background 0.28s var(--ease-out);
+}
+.swipe-row.dragging > .swipe-card { transition: none; }
+.swipe-row.leaving { opacity: 0; transition: opacity 0.24s ease-out 0.08s; }
+
+/* Kartın arxasındakı əməl qatları: yalnız açılan boşluğu tutur (kart şəffafdır, ona görə) */
+.sw-act {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  overflow: hidden;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.swipe-row.anim .sw-act { transition: width 0.36s cubic-bezier(0.22, 0.9, 0.28, 1); }
+.sw-del { right: 0; background: #FF3B30; }
+.sw-alt { left: 0; }
+.sw-ico {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 84px;
+  display: grid;
+  place-items: center;
+}
+.sw-del .sw-ico { right: 0; }
+.sw-alt .sw-ico { left: 0; }
+.sw-ico svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sw-act:active { filter: brightness(0.9); }
+
+/* Toast içində "Geri al" */
+.toast.has-action {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px 10px 20px;
+}
+.toast-undo {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.toast-undo:active { transform: scale(0.94); }
