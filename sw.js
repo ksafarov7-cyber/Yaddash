@@ -1,10 +1,11 @@
 /* ============ YADDAŞ — SERVICE WORKER ============ */
-var CACHE = 'yaddash-v1';
+var CACHE = 'yaddash-v5';
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './calc.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

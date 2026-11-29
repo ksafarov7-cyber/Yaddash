@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  var MathNote = null;
+
   /* ---------------- STORE ---------------- */
   var KEYS = { notes: 'yaddash.notes', todos: 'yaddash.todos', reminders: 'yaddash.reminders', theme: 'yaddash.theme' };
 
@@ -44,6 +46,20 @@
     var d = document.createElement('div');
     d.innerHTML = html || '';
     return (d.textContent || '').trim();
+  }
+
+  // Köhnə (HTML) notu düz mətnə çevir: sətir sonları qorunur
+  function htmlToText(html) {
+    var d = document.createElement('div');
+    d.innerHTML = String(html || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|blockquote|pre|tr)>/gi, '$&\n');
+    return (d.textContent || '').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
+  }
+  // Notun düz mətni (yeni notlar artıq düz mətn kimi saxlanılır)
+  function plainOf(n) {
+    if (!n) return '';
+    return n.format === 'text' ? (n.content || '') : stripHtml(n.content);
   }
 
   var ALLOWED_TAGS = { P: 1, BR: 1, DIV: 1, SPAN: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1,
@@ -114,10 +130,12 @@
     var m = document.getElementById(id);
     m.classList.remove('show');
     document.body.style.overflow = '';
+    if (id === 'noteModal' && MathNote) MathNote.reset();
   }
   function closeAllModals() {
     $$('.modal-overlay').forEach(function (m) { m.classList.remove('show'); });
     document.body.style.overflow = '';
+    if (MathNote) MathNote.reset();
   }
 
   /* ---------------- TABS ---------------- */
@@ -138,6 +156,8 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
     $('#btnTheme').innerHTML = theme === 'dark' ? ICON_SUN : ICON_MOON;
     $('#btnTheme').setAttribute('aria-label', theme === 'dark' ? 'İşıqlı rejimə keç' : 'Qaranlıq rejimə keç');
     try { localStorage.setItem(KEYS.theme, theme); } catch (e) {}
@@ -160,13 +180,17 @@
     var q = state.noteQuery.toLowerCase();
     var items = state.notes.filter(function (n) {
       if (!q) return true;
-      return (n.title + ' ' + stripHtml(n.content) + ' ' + (n.tags || []).join(' ')).toLowerCase().indexOf(q) !== -1;
-    }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      return (n.title + ' ' + plainOf(n) + ' ' + (n.tags || []).join(' ')).toLowerCase().indexOf(q) !== -1;
+    }).sort(function (a, b) {
+      if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
 
     grid.innerHTML = items.map(function (n) {
-      var plain = stripHtml(n.content);
+      var plain = plainOf(n).replace(/\n\s*\n+/g, '\n').trim();
       var tags = (n.tags || []).map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('');
-      return '<article class="note-card" data-id="' + esc(n.id) + '">' +
+      var pinSvg = '<span class="pin-badge" aria-label="Sancaqlı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3.5 3.5V15h-11v-2.5L10 9z"/></svg></span>';
+      return '<article class="note-card' + (n.pinned ? ' pinned' : '') + '" data-id="' + esc(n.id) + '">' + (n.pinned ? pinSvg : '') +
         '<h3 class="note-card-title' + (n.title ? '' : ' empty') + '">' + (n.title ? esc(n.title) : 'Başlıqsız not') + '</h3>' +
         '<div class="note-card-excerpt">' + (plain ? esc(plain) : 'Boş not') + '</div>' +
         (tags ? '<div class="note-card-tags">' + tags + '</div>' : '') +
@@ -187,7 +211,7 @@
   });
 
   $('#btnNewNote').addEventListener('click', function () {
-    var note = { id: uid(), title: '', content: '', tags: [], createdAt: Date.now(), updatedAt: Date.now() };
+    var note = { id: uid(), title: '', content: '', format: 'text', tags: [], createdAt: Date.now(), updatedAt: Date.now() };
     state.notes.unshift(note);
     save(KEYS.notes, state.notes);
     renderNotes();
@@ -200,17 +224,27 @@
     state.editingNote = n;
     $('#noteTitle').value = n.title || '';
     $('#noteTags').value = (n.tags || []).map(function (t) { return '#' + t; }).join(' ');
-    var ed = $('#noteEditor');
-    ed.innerHTML = sanitizeHtml(n.content || '');
-    ed.focus();
+    var text;
+    if (n.format === 'text') {
+      text = n.content || '';
+    } else {
+      // Köhnə zəngin mətn notu: yeni dəftər formatına çevrilir, orijinal ehtiyat kimi saxlanılır
+      text = htmlToText(n.content);
+      if (!n.legacy) n.legacy = n.content;
+    }
+    $('#btnPinNote').classList.toggle('active', !!n.pinned);
+    $('#btnPinNote').setAttribute('aria-pressed', n.pinned ? 'true' : 'false');
     openModal('noteModal');
+    MathNote.load(text);
+    if (!text.trim()) MathNote.focus();
   }
 
   function saveNote() {
     var n = state.editingNote;
     if (!n) return;
     n.title = $('#noteTitle').value.trim();
-    n.content = sanitizeHtml($('#noteEditor').innerHTML);
+    n.content = $('#noteText').value;
+    n.format = 'text';
     n.tags = parseTags($('#noteTags').value);
     n.updatedAt = Date.now();
     save(KEYS.notes, state.notes);
@@ -238,7 +272,17 @@
 
   $('#noteTitle').addEventListener('input', scheduleNoteSave);
   $('#noteTags').addEventListener('input', scheduleNoteSave);
-  $('#noteEditor').addEventListener('input', scheduleNoteSave);
+  $('#noteText').addEventListener('input', scheduleNoteSave);
+  $('#btnPinNote').addEventListener('click', function () {
+    var n = state.editingNote;
+    if (!n) return;
+    n.pinned = !n.pinned;
+    $('#btnPinNote').classList.toggle('active', !!n.pinned);
+    $('#btnPinNote').setAttribute('aria-pressed', n.pinned ? 'true' : 'false');
+    save(KEYS.notes, state.notes);
+    renderNotes();
+    toast(n.pinned ? 'Not sancaqlandı' : 'Sancaq götürüldü');
+  });
 
   $('#btnDeleteNote').addEventListener('click', function () {
     var n = state.editingNote;
@@ -252,23 +296,388 @@
     toast('Not silindi');
   });
 
-  /* ---------------- REDAKTOR TOOLBAR ---------------- */
-  $('#editorToolbar').addEventListener('click', function (e) {
-    var btn = e.target.closest('button[data-cmd]');
-    if (!btn) return;
-    e.preventDefault();
-    var cmd = btn.dataset.cmd;
-    var arg = btn.dataset.arg;
-    $('#noteEditor').focus();
-    if (cmd === 'createLink') {
-      var url = prompt('Link URL:');
-      if (!url) return;
-      document.execCommand('createLink', false, url);
-    } else {
-      document.execCommand(cmd, false, arg || null);
+  /* ---------------- ƏQLLİ HESABLAYAN DƏFTƏR ---------------- */
+  var Calc = window.YaddashCalc;
+  var ROUND_KEY = 'yaddash.rounding';
+  var RATES_KEY = 'yaddash.rates';
+  var RATE_LIST = [['usd', 'USD ($)'], ['eur', 'EUR (€)'], ['gbp', 'GBP (£)'], ['try', 'TRY (₺)'], ['rub', 'RUB (₽)']];
+  function rawRates() {
+    try { var r = JSON.parse(localStorage.getItem(RATES_KEY) || 'null'); return (r && typeof r === 'object') ? r : {}; }
+    catch (e) { return {}; }
+  }
+  // USD üçün manatın dollara sabit bağlılığı (1.70) defoltdur; qalanlarını istifadəçi özü yazır
+  function getRates() {
+    var raw = rawRates(), out = { usd: 1.7 };
+    RATE_LIST.forEach(function (it) {
+      var n = parseFloat(String(raw[it[0]] == null ? '' : raw[it[0]]).replace(',', '.'));
+      if (n > 0) out[it[0]] = n;
+    });
+    return out;
+  }
+  function getRounding() {
+    try { return localStorage.getItem(ROUND_KEY) === 'round' ? 'round' : 'trunc'; }
+    catch (e) { return 'trunc'; }
+  }
+
+  MathNote = (function () {
+    var ta = $('#noteText');
+    var mirror = $('#noteMirror');
+    var scroller = $('#noteScroll');
+    var bar = $('#mathBar');
+    var modal = $('#noteModal .modal-full');
+    var PLACEHOLDER = 'Yazmağa başlayın… məsələn:\nkitab = 5 manat\npaltar = 20 manat\npaltar + kitab =';
+    var names = [];
+    var sug = null;               // { frag: n, list: [...] }
+    var barMode = '';
+
+    var KEYS = [
+      { t: '☐',  action: 'check' },
+      { t: '=',  ins: '=',  lead: true },
+      { t: '+',  ins: '+',  lead: true, trail: true },
+      { t: '−',  ins: '-',  lead: true, trail: true },
+      { t: '×',  ins: '×',  lead: true, trail: true },
+      { t: '÷',  ins: '÷',  lead: true, trail: true },
+      { t: '%',  ins: '%' },
+      { t: '(',  ins: '(' },
+      { t: ')',  ins: ')' },
+      { t: 'cəm', ins: 'cəm =', wide: true },
+      { t: 'bugün', ins: 'bugün', wide: true }
+    ];
+
+    function paint(ln, mode) {
+      var text = ln.text;
+      var spans = ln.spans.slice().sort(function (a, b) { return a.s - b.s; });
+      var html = '', pos = 0;
+      if (ln.checkbox) {
+        var done = ln.checkbox === '☑';
+        html += '<span class="' + (done ? 'c-chkd' : 'c-chk') + '">' + esc(ln.checkbox) + '</span>';
+        pos = 1;
+        if (done) html += '<span class="done">';
+      }
+      spans.forEach(function (sp) {
+        if (sp.s < pos || sp.e > text.length) return;
+        html += esc(text.slice(pos, sp.s)) + '<span class="c-' + sp.c + '">' + esc(text.slice(sp.s, sp.e)) + '</span>';
+        pos = sp.e;
+      });
+      html += esc(text.slice(pos));
+      if (ln.checkbox === '☑') html += '</span>';
+      if (ln.result) {
+        var str = Calc.formatResult(ln.result, mode);
+        if (str) {
+          var cp = ln.soft ? '' : ' data-copy="' + esc(Calc.copyText(ln.result, mode)) + '"';
+          var sh = ln.result.short ? ' data-short="' + esc(ln.result.short) + '"' : '';
+          html += '<span class="res-a"><span class="res' + (ln.soft ? ' soft' : '') + '"' + cp + sh + '>' + esc(str) + '</span></span>';
+        }
+      }
+      if (!html) html = '\u200b';
+      return '<div class="ml">' + html + '</div>';
     }
-    scheduleNoteSave();
-  });
+
+    function render() {
+      var text = ta.value;
+      if (!text) {
+        mirror.innerHTML = '<div class="ml"><span class="ph">' + esc(PLACEHOLDER).replace(/\n/g, '</span></div><div class="ml"><span class="ph">') + '</span></div>';
+        names = [];
+        return;
+      }
+      var res = Calc.analyze(text, { rates: getRates() });
+      names = res.names;
+      var mode = getRounding();
+      mirror.innerHTML = res.lines.map(function (ln) { return paint(ln, mode); }).join('');
+      fitResults();
+    }
+
+    // Uzun nəticə (məs. tarix) ekrana sığmırsa, qısa formaya keç (29.12.2026)
+    function fitResults() {
+      var limit = mirror.getBoundingClientRect().right - 8;
+      var chips = mirror.querySelectorAll('.res[data-short]');
+      for (var i = 0; i < chips.length; i++) {
+        var rs = chips[i].getClientRects();
+        var r = rs[rs.length - 1];
+        if (r && r.right > limit) chips[i].textContent = chips[i].getAttribute('data-short');
+      }
+    }
+
+    /* --- Kursorun yerini mirror-da tap və görünən sahəyə gətir --- */
+    function caretLineInfo() {
+      var pos = ta.selectionStart;
+      var before = ta.value.slice(0, pos);
+      var idx = before.split('\n').length - 1;
+      var off = pos - (before.lastIndexOf('\n') + 1);
+      return { idx: idx, off: off };
+    }
+
+    function caretRect() {
+      var info = caretLineInfo();
+      var lineEl = mirror.children[info.idx];
+      if (!lineEl) return null;
+      var remaining = info.off;
+      var walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT, null);
+      var node, target = null, tOff = 0;
+      while ((node = walker.nextNode())) {
+        if (node.parentNode.closest && node.parentNode.closest('.res-a')) continue;
+        var len = node.nodeValue.length;
+        if (remaining <= len) { target = node; tOff = remaining; break; }
+        remaining -= len;
+      }
+      var rect = null;
+      if (target) {
+        try {
+          var r = document.createRange();
+          r.setStart(target, tOff);
+          r.setEnd(target, tOff);
+          var rects = r.getClientRects();
+          if (rects.length) rect = rects[rects.length - 1];
+        } catch (e) {}
+      }
+      if (!rect || !rect.height) rect = lineEl.getBoundingClientRect();
+      return rect;
+    }
+
+    function ensureCaretVisible() {
+      var rect = caretRect();
+      if (!rect) return;
+      var sr = scroller.getBoundingClientRect();
+      var pad = 36;
+      if (rect.bottom > sr.bottom - pad) scroller.scrollTop += rect.bottom - sr.bottom + pad;
+      else if (rect.top < sr.top + 6) scroller.scrollTop -= sr.top - rect.top + 6;
+    }
+
+    /* --- Avtotamamlama --- */
+    function computeSuggestions() {
+      sug = null;
+      if (ta.selectionStart !== ta.selectionEnd || !names.length) return;
+      var pos = ta.selectionStart;
+      var val = ta.value;
+      if (isWordChar(val.charAt(pos))) return;                 // söz ortasındayıq
+      var before = val.slice(0, pos);
+      var lineBefore = before.slice(before.lastIndexOf('\n') + 1);
+      for (var k = 3; k >= 1; k--) {
+        var re = new RegExp('([\\p{L}\\p{N}_]+(?:[ \\t]+[\\p{L}\\p{N}_]+){' + (k - 1) + '})$', 'u');
+        var m = re.exec(lineBefore);
+        if (!m) continue;
+        var frag = m[1];
+        var f = Calc.normName(frag);
+        if (f.length < 2) continue;
+        var list = names.filter(function (nm) {
+          var key = Calc.normName(nm);
+          return key !== f && key.indexOf(f) === 0;
+        });
+        if (list.length) { sug = { frag: frag.length, list: list.slice(0, 5) }; return; }
+      }
+    }
+    function isWordChar(ch) { return !!ch && /[\p{L}\p{N}_]/u.test(ch); }
+
+    /* --- Alt zolaq: təkliflər varsa onlar, yoxsa simvollar --- */
+    function renderBar() {
+      computeSuggestions();
+      var mode = sug ? 'sug:' + sug.list.join('|') : 'keys';
+      if (mode === barMode) return;
+      barMode = mode;
+      if (sug) {
+        bar.innerHTML = '<span class="sg-label">Təklif</span>' + sug.list.map(function (nm) {
+          return '<button type="button" class="sg" data-name="' + esc(nm) + '">' + esc(nm) + '</button>';
+        }).join('');
+      } else {
+        bar.innerHTML = KEYS.map(function (k, i) {
+          return '<button type="button" class="mk' + (k.wide ? ' wide' : '') + '" data-k="' + i + '">' + esc(k.t) + '</button>';
+        }).join('');
+      }
+    }
+
+    /* --- Mətn daxil etmə (undo yığınını qoruyur) --- */
+    function insertText(txt) {
+      ta.focus();
+      var done = false;
+      try { done = document.execCommand('insertText', false, txt); } catch (e) {}
+      if (!done) {
+        var a = ta.selectionStart, b = ta.selectionEnd;
+        ta.setRangeText(txt, a, b, 'end');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    function replaceRange(a, b, txt) {
+      ta.focus();
+      ta.setSelectionRange(a, b);
+      if (txt) { insertText(txt); return; }
+      var done = false;
+      try { done = document.execCommand('delete'); } catch (e) {}
+      if (!done) {
+        ta.setRangeText('', a, b, 'end');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    // Cari sətrin əvvəlinə ☐ qoy / götür (kursorun yeri qorunur)
+    function toggleCheckLine() {
+      var v = ta.value, orig = ta.selectionStart;
+      var ls = v.lastIndexOf('\n', orig - 1) + 1;
+      var m = /^[☐☑] ?/.exec(v.slice(ls));
+      if (m) {
+        replaceRange(ls, ls + m[0].length, '');
+        var np = Math.max(ls, orig - m[0].length);
+        ta.setSelectionRange(np, np);
+      } else {
+        ta.setSelectionRange(ls, ls);
+        insertText('☐ ');
+        ta.setSelectionRange(orig + 2, orig + 2);
+      }
+    }
+
+    function applyKey(k) {
+      if (k.action === 'check') { toggleCheckLine(); return; }
+      var before = ta.value.slice(0, ta.selectionStart);
+      var txt = k.ins;
+      if (k.lead && before && !/[\s(]$/.test(before)) txt = ' ' + txt;
+      if (k.trail) txt += ' ';
+      insertText(txt);
+    }
+
+    function applySuggestion(name) {
+      if (!sug) return;
+      var pos = ta.selectionStart;
+      ta.focus();
+      ta.setSelectionRange(pos - sug.frag, pos);
+      insertText(name);
+    }
+
+    // pointerdown + preventDefault: düymə klaviaturanı bağlamasın
+    bar.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      e.preventDefault();
+      if (b.dataset.name) applySuggestion(b.dataset.name);
+      else if (b.dataset.k) applyKey(KEYS[+b.dataset.k]);
+    });
+    bar.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
+
+    /* --- Hadisələr --- */
+    function refresh() { render(); renderBar(); ensureCaretVisible(); }
+    ta.addEventListener('input', refresh);
+    ta.addEventListener('keyup', function (e) {
+      if (/^Arrow|Home|End|Page/.test(e.key)) { renderBar(); ensureCaretVisible(); }
+    });
+    function copyToClipboard(txt) {
+      function fallback() {
+        var tmp = document.createElement('textarea');
+        tmp.value = txt;
+        tmp.setAttribute('readonly', '');
+        tmp.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(tmp);
+        ta.focus();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(fallback);
+      } else fallback();
+    }
+
+    // Toxunuş nəticə qabarcığının üstündədirsə → kopyala
+    function chipAt(x, y) {
+      var chips = mirror.querySelectorAll('.res[data-copy]');
+      for (var i = 0; i < chips.length; i++) {
+        var rects = chips[i].getClientRects();
+        for (var j = 0; j < rects.length; j++) {
+          var r = rects[j];
+          if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 2 && y <= r.bottom + 2) return chips[i];
+        }
+      }
+      return null;
+    }
+
+    // Sətrin əvvəlindəki ☐/☑ üzərinə toxunuş → işarələ/işarəni götür
+    function maybeToggleCheck(e) {
+      if (ta.selectionStart !== ta.selectionEnd) return false;
+      var pos = ta.selectionStart, v = ta.value;
+      var ls = v.lastIndexOf('\n', pos - 1) + 1;
+      var ch = v.charAt(ls);
+      if ((ch !== '☐' && ch !== '☑') || pos > ls + 2) return false;
+      var left = ta.getBoundingClientRect().left;
+      if (e.clientX - left > 18 + 34) return false;
+      var keep = ls + 2;
+      replaceRange(ls, ls + 1, ch === '☐' ? '☑' : '☐');
+      var end = ta.value.indexOf('\n', ls); if (end === -1) end = ta.value.length;
+      ta.setSelectionRange(Math.min(keep, end), Math.min(keep, end));
+      return true;
+    }
+
+    ta.addEventListener('click', function (e) {
+      if (e.clientX || e.clientY) {
+        var chip = chipAt(e.clientX, e.clientY);
+        if (chip) {
+          var txt = chip.getAttribute('data-copy');
+          copyToClipboard(txt);
+          toast('Kopyalandı: ' + txt);
+          return;
+        }
+        if (maybeToggleCheck(e)) { renderBar(); return; }
+      }
+      renderBar(); ensureCaretVisible();
+    });
+
+    // Enter: siyahı sətirində yeni ☐ aç; boş ☐ sətrində Enter siyahını bitirir
+    ta.addEventListener('beforeinput', function (e) {
+      if (e.inputType !== 'insertLineBreak' || ta.selectionStart !== ta.selectionEnd) return;
+      var pos = ta.selectionStart, v = ta.value;
+      var ls = v.lastIndexOf('\n', pos - 1) + 1;
+      var le = v.indexOf('\n', pos); if (le === -1) le = v.length;
+      var line = v.slice(ls, le);
+      var m = /^[☐☑] ?/.exec(line);
+      if (!m || pos !== le) return;
+      e.preventDefault();
+      if (line.slice(m[0].length).trim() === '') replaceRange(ls, le, '');
+      else insertText('\n☐ ');
+    });
+    ta.addEventListener('focus', function () { setTimeout(function () { renderBar(); ensureCaretVisible(); }, 50); });
+    ta.addEventListener('scroll', function () { ta.scrollTop = 0; });
+    ta.addEventListener('keydown', function (e) {
+      // Kompüterdə Tab = ilk təklifi qəbul et
+      if (e.key === 'Tab' && sug && !e.shiftKey) {
+        e.preventDefault();
+        applySuggestion(sug.list[0]);
+      }
+    });
+
+    /* --- Klaviatura: modalı görünən sahəyə sığdır --- */
+    function syncViewport() {
+      if (!$('#noteModal').classList.contains('show')) return;
+      var vv = window.visualViewport;
+      if (!vv) return;
+      modal.style.height = vv.height + 'px';
+      modal.style.transform = 'translateY(' + vv.offsetTop + 'px)';
+      modal.classList.toggle('kb-open', window.innerHeight - vv.height > 120);
+      ensureCaretVisible();
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewport);
+      window.visualViewport.addEventListener('scroll', syncViewport);
+    }
+
+    function reset() {
+      modal.style.height = '';
+      modal.style.transform = '';
+      modal.classList.remove('kb-open');
+    }
+
+    return {
+      load: function (text) {
+        ta.value = text || '';
+        barMode = '';
+        scroller.scrollTop = 0;
+        render();
+        renderBar();
+        syncViewport();
+      },
+      focus: function () {
+        setTimeout(function () { ta.focus(); }, 60);
+      },
+      rerender: function () { render(); },
+      reset: reset
+    };
+  })();
 
   /* ---------------- RENDER: TAPŞIRIQLAR ---------------- */
   var PRIORITY_LABEL = { high: 'Yüksək', normal: 'Normal', low: 'Aşağı' };
@@ -554,7 +963,15 @@
     $('#statNotes').textContent = state.notes.length;
     $('#statTodos').textContent = state.todos.filter(function (t) { return !t.done; }).length;
     $('#statReminders').textContent = state.reminders.length;
+    refreshBackupInfo();
     openModal('settingsModal');
+  });
+
+  var roundSel = $('#setRounding');
+  roundSel.value = getRounding();
+  roundSel.addEventListener('change', function () {
+    try { localStorage.setItem(ROUND_KEY, roundSel.value); } catch (e) {}
+    toast(roundSel.value === 'round' ? 'Rəqəmlər yuvarlaqlaşdırılacaq' : 'Rəqəmlər 2 rəqəmdən sonra kəsiləcək');
   });
 
   $('#btnClearAll').addEventListener('click', function () {
@@ -567,6 +984,150 @@
     closeModal('settingsModal');
     toast('Bütün məlumatlar silindi');
   });
+
+  /* ---------------- MƏZƏNNƏ (parametrlər) ---------------- */
+  function renderRatesGrid() {
+    var raw = rawRates();
+    $('#ratesGrid').innerHTML = RATE_LIST.map(function (it) {
+      var def = it[0] === 'usd' ? '1.70' : '—';
+      var v = raw[it[0]] == null ? '' : raw[it[0]];
+      return '<div class="rate-row"><label for="rate_' + it[0] + '">' + esc(it[1]) + '</label>' +
+        '<input id="rate_' + it[0] + '" class="field rate-input" inputmode="decimal" autocomplete="off" data-cur="' + it[0] + '" placeholder="' + def + '" value="' + esc(String(v)) + '"></div>';
+    }).join('');
+    $$('.rate-input', $('#ratesGrid')).forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var r = rawRates();
+        r[inp.dataset.cur] = inp.value.trim();
+        try { localStorage.setItem(RATES_KEY, JSON.stringify(r)); } catch (e) {}
+      });
+    });
+  }
+  renderRatesGrid();
+
+  /* ---------------- EHTİYAT NÜSXƏ ---------------- */
+  var BACKUP_KEY = 'yaddash.lastBackup';
+  var NAG_KEY = 'yaddash.backupNag';
+  function getLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function setLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function refreshBackupInfo() {
+    var last = parseInt(getLS(BACKUP_KEY), 10);
+    $('#backupInfo').textContent = last
+      ? 'Son ehtiyat nüsxə: ' + formatDate(last)
+      : 'Hələ ehtiyat nüsxə alınmayıb. Məlumatlar yalnız bu telefonda saxlanılır.';
+  }
+
+  function dateStamp() {
+    var d = new Date();
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+  }
+
+  function buildBackup() {
+    return {
+      app: 'yaddash',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      notes: state.notes,
+      todos: state.todos,
+      reminders: state.reminders,
+      settings: { rounding: getRounding(), rates: rawRates() }
+    };
+  }
+
+  function downloadText(text, name) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function exportBackup() {
+    var json = JSON.stringify(buildBackup(), null, 2);
+    var name = 'yaddash-yedek-' + dateStamp() + '.json';
+    function done() { setLS(BACKUP_KEY, String(Date.now())); refreshBackupInfo(); toast('Ehtiyat nüsxə hazırdır'); }
+    var file = null;
+    try { file = new File([json], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Yaddaş ehtiyat nüsxəsi' }).then(done).catch(function (err) {
+        if (err && err.name === 'AbortError') return;       // istifadəçi ləğv etdi
+        downloadText(json, name); done();
+      });
+    } else {
+      downloadText(json, name); done();
+    }
+  }
+
+  function stampOf(x) { return x.updatedAt || x.createdAt || 0; }
+  function mergeById(local, incoming) {
+    var map = {}, added = 0, updated = 0;
+    local.forEach(function (x) { map[x.id] = x; });
+    incoming.forEach(function (x) {
+      if (!x || typeof x !== 'object' || !x.id) return;
+      var cur = map[x.id];
+      if (!cur) { local.push(x); map[x.id] = x; added++; }
+      else if (stampOf(x) > stampOf(cur)) { local[local.indexOf(cur)] = x; map[x.id] = x; updated++; }
+    });
+    return { added: added, updated: updated };
+  }
+
+  function importBackup(text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { toast('Fayl oxunmadı: JSON deyil'); return; }
+    if (!data || data.app !== 'yaddash' || !Array.isArray(data.notes)) { toast('Bu, Yaddaş ehtiyat faylı deyil'); return; }
+    var inNotes = data.notes.filter(function (n) { return n && n.id; });
+    var inTodos = Array.isArray(data.todos) ? data.todos : [];
+    var inRems = Array.isArray(data.reminders) ? data.reminders : [];
+    inNotes.forEach(function (n) { if (typeof n.content !== 'string') n.content = ''; if (typeof n.title !== 'string') n.title = ''; });
+    var msg = inNotes.length + ' not, ' + inTodos.length + ' tapşırıq, ' + inRems.length + ' xatırlatma tapıldı.\n\n' +
+      'Mövcud məlumatla BİRLƏŞDİRİLSİN? (Heç nə silinmir; eyni not varsa daha yenisi qalır.)';
+    if (!window.confirm(msg)) return;
+    var a = mergeById(state.notes, inNotes);
+    var b = mergeById(state.todos, inTodos);
+    var c = mergeById(state.reminders, inRems);
+    if (data.settings) {
+      if (data.settings.rounding === 'round' || data.settings.rounding === 'trunc') setLS(ROUND_KEY, data.settings.rounding);
+      if (data.settings.rates && typeof data.settings.rates === 'object') setLS(RATES_KEY, JSON.stringify(data.settings.rates));
+      $('#setRounding').value = getRounding();
+      renderRatesGrid();
+    }
+    save(KEYS.notes, state.notes);
+    save(KEYS.todos, state.todos);
+    save(KEYS.reminders, state.reminders);
+    renderAll();
+    $('#statNotes').textContent = state.notes.length;
+    toast('Geri yükləndi: +' + (a.added + b.added + c.added) + ' yeni, ' + (a.updated + b.updated + c.updated) + ' yenilənən');
+  }
+
+  $('#btnExport').addEventListener('click', exportBackup);
+  $('#btnImport').addEventListener('click', function () { $('#importFile').click(); });
+  $('#importFile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { importBackup(String(reader.result)); };
+    reader.onerror = function () { toast('Fayl oxunmadı'); };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  // 14 gündür ehtiyat nüsxə alınmayıbsa, həftədə bir dəfə yumşaq xatırlat
+  (function backupNag() {
+    var total = state.notes.length + state.todos.length + state.reminders.length;
+    if (!total) return;
+    var now = Date.now(), DAY = 86400000;
+    var last = parseInt(getLS(BACKUP_KEY), 10) || 0;
+    var nag = parseInt(getLS(NAG_KEY), 10) || 0;
+    if (now - last > 14 * DAY && now - nag > 7 * DAY) {
+      setTimeout(function () { toast('Ehtiyat nüsxə almaq vaxtıdır: Parametrlər → Yüklə'); }, 1800);
+      setLS(NAG_KEY, String(now));
+    }
+  })();
 
   /* ---------------- INIT ---------------- */
   function renderAll() {

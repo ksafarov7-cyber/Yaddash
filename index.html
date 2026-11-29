@@ -155,65 +155,45 @@
   </section>
 </div>
 
-<!-- NOT REDAKTORU (modal) -->
+<!-- NOT REDAKTORU — tam ekran, hesablayan dəftər -->
 <div class="modal-overlay" id="noteModal">
   <div class="modal modal-full">
-    <div class="modal-header">
-      <button class="icon-btn" data-close="noteModal" aria-label="Bağla">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+    <div class="modal-header note-header">
+      <button class="icon-btn back-btn" data-close="noteModal" aria-label="Notlara qayıt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
+        </svg>
+        <span>Notlar</span>
+      </button>
+      <div class="save-status" id="saveStatus">Saxlanıldı</div>
+      <div class="note-actions">
+      <button class="icon-btn pin-btn" id="btnPinNote" aria-label="Notu sancaqla" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 17v5"/><path d="M9 3h6l-1 6 3.5 3.5V15h-11v-2.5L10 9z"/>
         </svg>
       </button>
-      <div class="modal-title">Not redaktəsi</div>
       <button class="icon-btn danger" id="btnDeleteNote" aria-label="Sil">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/>
         </svg>
       </button>
+      </div>
     </div>
 
-    <input type="text" id="noteTitle" class="note-title-input" placeholder="Not başlığı..." autocomplete="off">
-    <input type="text" id="noteTags" class="note-tags-input" placeholder="#etiket1 #etiket2" autocomplete="off">
-
-    <div class="editor-toolbar" id="editorToolbar">
-      <button type="button" data-cmd="bold" title="Qalın"><strong>B</strong></button>
-      <button type="button" data-cmd="italic" title="İtalik"><em>I</em></button>
-      <button type="button" data-cmd="underline" title="Altdan xətli"><u>U</u></button>
-      <button type="button" data-cmd="formatBlock" data-arg="h2" title="Başlıq">H2</button>
-      <button type="button" data-cmd="formatBlock" data-arg="h3" title="Alt başlıq">H3</button>
-      <button type="button" data-cmd="formatBlock" data-arg="blockquote" title="Sitata">❝</button>
-      <button type="button" data-cmd="insertUnorderedList" title="Siyahı">•</button>
-      <button type="button" data-cmd="insertOrderedList" title="Nömrəli">1.</button>
-      <button type="button" data-cmd="createLink" title="Link">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
-        </svg>
-      </button>
-      <button type="button" data-cmd="justifyLeft" title="Sola">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M3 6h18"/><path d="M3 12h12"/><path d="M3 18h15"/>
-        </svg>
-      </button>
-      <button type="button" data-cmd="justifyCenter" title="Mərkəzdə">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M3 6h18"/><path d="M6 12h12"/><path d="M4.5 18h15"/>
-        </svg>
-      </button>
-      <button type="button" data-cmd="removeFormat" title="Formatı sil">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>
-        </svg>
-      </button>
+    <div class="note-head">
+      <input type="text" id="noteTitle" class="note-title-input" placeholder="Başlıq" autocomplete="off">
+      <input type="text" id="noteTags" class="note-tags-input" placeholder="#etiket1 #etiket2" autocomplete="off">
     </div>
 
-    <div class="editor-wrap">
-      <div id="noteEditor" class="editor" contenteditable="true" spellcheck="true" data-placeholder="Yazmağa başlayın..."></div>
+    <div class="math-scroll" id="noteScroll">
+      <div class="math-stack" id="noteStack">
+        <div class="math-mirror" id="noteMirror" aria-hidden="true"></div>
+        <textarea id="noteText" class="math-input" spellcheck="false" autocomplete="off"
+                  autocorrect="off" autocapitalize="sentences" aria-label="Not mətni"></textarea>
+      </div>
     </div>
 
-    <div class="modal-footer">
-      <span class="save-status" id="saveStatus">Saxlanıldı</span>
-      <button class="btn btn-primary" data-close="noteModal">Hazır</button>
-    </div>
+    <div class="math-bar" id="mathBar" role="toolbar" aria-label="Hesablama düymələri"></div>
   </div>
 </div>
 
@@ -309,7 +289,7 @@
       </div>
       <div class="settings-row">
         <span>Versiya</span>
-        <strong>1.0.0</strong>
+        <strong>1.2.0</strong>
       </div>
       <div class="settings-row">
         <span>Not sayı</span>
@@ -322,6 +302,27 @@
       <div class="settings-row">
         <span>Xatırlatma</span>
         <strong id="statReminders">0</strong>
+      </div>
+      <div class="settings-row">
+        <span>Rəqəm formatı</span>
+        <select id="setRounding" class="field settings-select" aria-label="Rəqəm formatı">
+          <option value="trunc">Kəs (1.999 → 1.99)</option>
+          <option value="round">Yuvarla (1.999 → 2)</option>
+        </select>
+      </div>
+      <div class="settings-block">
+        <div class="settings-block-title">Məzənnə <small>(1 vahid = neçə manat)</small></div>
+        <div class="rates-grid" id="ratesGrid"></div>
+        <div class="settings-hint">Notda <b>100 $ in manat =</b> yazın. Məzənnəni birbaşa notda da verə bilərsiniz: <b>1 eur = 2 manat</b>.</div>
+      </div>
+      <div class="settings-block">
+        <div class="settings-block-title">Ehtiyat nüsxə</div>
+        <div class="settings-hint" id="backupInfo">Hələ ehtiyat nüsxə alınmayıb.</div>
+        <div class="backup-actions">
+          <button class="btn btn-sm" id="btnExport">Yüklə (export)</button>
+          <button class="btn btn-sm" id="btnImport">Geri yüklə (import)</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
       <div class="settings-row danger-row">
         <span>Bütün məlumatları sil</span>
@@ -337,6 +338,7 @@
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
 
+<script src="calc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
