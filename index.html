@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Yaddaş">
+<meta name="description" content="Yaddaş — notlar, tapşırıqlar və xatırlatmalar">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Yaddaş</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+  <!-- ÜST PANEL -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <h1 class="brand">📝 Yaddaş</h1>
+      <div class="topbar-actions">
+        <button id="btnTheme" class="icon-btn" aria-label="Tema dəyiş" title="Tema dəyiş">🌙</button>
+        <button id="btnSettings" class="icon-btn" aria-label="Parametrlər" title="Parametrlər">⚙️</button>
+      </div>
+    </div>
+
+    <!-- TABLAR -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="notes" role="tab" aria-selected="true">📒 Notlar</button>
+      <button class="tab" data-tab="todos" role="tab" aria-selected="false">☑️ Tapşırıqlar</button>
+      <button class="tab" data-tab="reminders" role="tab" aria-selected="false">⏰ Xatırlatmalar</button>
+    </nav>
+  </header>
+
+  <!-- NOTLAR -->
+  <section class="panel active" id="panel-notes">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="notesSearch" class="search-input" placeholder="Notlarda axtar..." autocomplete="off">
+      </div>
+      <button id="btnNewNote" class="btn btn-primary btn-block">+ Yeni not</button>
+    </div>
+
+    <div class="notes-grid" id="notesGrid"></div>
+    <div class="empty-state" id="notesEmpty">
+      <div class="empty-icon">📝</div>
+      <h3>Heç bir not yoxdur</h3>
+      <p>"Yeni not" düyməsindən ilk notunuzu yazın.</p>
+    </div>
+  </section>
+
+  <!-- TAPŞIRIQLAR -->
+  <section class="panel" id="panel-todos">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="todosSearch" class="search-input" placeholder="Tapşırıqlarda axtar..." autocomplete="off">
+      </div>
+      <button id="btnNewTodo" class="btn btn-primary btn-block">+ Yeni tapşırıq</button>
+    </div>
+
+    <div class="filter-row" id="todoFilters">
+      <button class="chip active" data-filter="all">Hamısı</button>
+      <button class="chip" data-filter="active">Açıq</button>
+      <button class="chip" data-filter="done">Tamamlanan</button>
+    </div>
+
+    <div class="todo-list" id="todosList"></div>
+    <div class="empty-state" id="todosEmpty">
+      <div class="empty-icon">☑️</div>
+      <h3>Tapşırıq yoxdur</h3>
+      <p>Gündəlik işlərinizi burada sadalayın.</p>
+    </div>
+  </section>
+
+  <!-- XATIRLATMALAR -->
+  <section class="panel" id="panel-reminders">
+    <div class="toolbar">
+      <button id="btnNewReminder" class="btn btn-primary btn-block">+ Yeni xatırlatma</button>
+    </div>
+
+    <div class="reminder-list" id="remindersList"></div>
+    <div class="empty-state" id="remindersEmpty">
+      <div class="empty-icon">⏰</div>
+      <h3>Xatırlatma yoxdur</h3>
+      <p>Vacib işlər üçün xatırlatma əlavə edin.</p>
+    </div>
+  </section>
+</div>
+
+<!-- NOT REDAKTORU (modal) -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal modal-full">
+    <div class="modal-header">
+      <button class="icon-btn" data-close="noteModal" aria-label="Bağla">✕</button>
+      <div class="modal-title">Not redaktəsi</div>
+      <button class="icon-btn danger" id="btnDeleteNote" aria-label="Sil">🗑️</button>
+    </div>
+
+    <input type="text" id="noteTitle" class="note-title-input" placeholder="Not başlığı..." autocomplete="off">
+    <input type="text" id="noteTags" class="note-tags-input" placeholder="#etiket1 #etiket2" autocomplete="off">
+
+    <div class="editor-toolbar" id="editorToolbar">
+      <button type="button" data-cmd="bold" title="Qalın"><strong>B</strong></button>
+      <button type="button" data-cmd="italic" title="İtalik"><em>I</em></button>
+      <button type="button" data-cmd="underline" title="Altdan xətli"><u>U</u></button>
+      <button type="button" data-cmd="formatBlock" data-arg="h2" title="Başlıq">H2</button>
+      <button type="button" data-cmd="formatBlock" data-arg="h3" title="Alt başlıq">H3</button>
+      <button type="button" data-cmd="formatBlock" data-arg="blockquote" title="Sitata">❝</button>
+      <button type="button" data-cmd="insertUnorderedList" title="Siyahı">•</button>
+      <button type="button" data-cmd="insertOrderedList" title="Nömrəli">1.</button>
+      <button type="button" data-cmd="createLink" title="Link">🔗</button>
+      <button type="button" data-cmd="justifyLeft" title="Sola">⬅️</button>
+      <button type="button" data-cmd="justifyCenter" title="Mərkəzdə">⬌</button>
+      <button type="button" data-cmd="removeFormat" title="Formatı sil">✖️</button>
+      <button type="button" data-cmd="justifyLeft" title="Altdan xətli">—</button>
+    </div>
+
+    <div class="editor-wrap">
+      <div id="noteEditor" class="editor" contenteditable="true" spellcheck="true" data-placeholder="Yazmağa başlayın..."></div>
+    </div>
+
+    <div class="modal-footer">
+      <span class="save-status" id="saveStatus">Saxlanıldı</span>
+      <button class="btn btn-primary" data-close="noteModal">Hazır</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAPŞIRIQ REDAKTORU -->
+<div class="modal-overlay" id="todoModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button class="icon-btn" data-close="todoModal" aria-label="Bağla">✕</button>
+      <div class="modal-title">Tapşırıq</div>
+      <button class="icon-btn danger" id="btnDeleteTodo" aria-label="Sil">🗑️</button>
+    </div>
+    <input type="text" id="todoTitle" class="field" placeholder="Tapşırığın adı..." autocomplete="off">
+    <textarea id="todoNotes" class="field" rows="3" placeholder="Qeydlər (istəyə bağlı)..."></textarea>
+    <div class="field-row">
+      <label class="field-label" for="todoPriority">Prioritet</label>
+      <select id="todoPriority" class="field">
+        <option value="low">Aşağı</option>
+        <option value="normal" selected>Normal</option>
+        <option value="high">Yüksək</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <label class="field-label" for="todoDue">Son tarix</label>
+      <input type="date" id="todoDue" class="field">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" data-close="todoModal">Hazır</button>
+    </div>
+  </div>
+</div>
+
+<!-- XATIRLATMA REDAKTORU -->
+<div class="modal-overlay" id="reminderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button class="icon-btn" data-close="reminderModal" aria-label="Bağla">✕</button>
+      <div class="modal-title">Xatırlatma</div>
+      <button class="icon-btn danger" id="btnDeleteReminder" aria-label="Sil">🗑️</button>
+    </div>
+    <input type="text" id="reminderTitle" class="field" placeholder="Xatırlatma mətni..." autocomplete="off">
+    <textarea id="reminderNotes" class="field" rows="3" placeholder="Əlavə qeydlər (istəyə bağlı)..."></textarea>
+    <div class="field-row">
+      <label class="field-label" for="reminderDate">Tarix</label>
+      <input type="datetime-local" id="reminderDate" class="field">
+    </div>
+    <div class="field-row">
+      <label class="field-label" for="reminderRepeat">Təkrarlanma</label>
+      <select id="reminderRepeat" class="field">
+        <option value="none" selected>Bir dəfə</option>
+        <option value="daily">Hər gün</option>
+        <option value="weekly">Hər həftə</option>
+        <option value="monthly">Hər ay</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" data-close="reminderModal">Hazır</button>
+    </div>
+  </div>
+</div>
+
+<!-- PARAMETRLƏR -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button class="icon-btn" data-close="settingsModal" aria-label="Bağla">✕</button>
+      <div class="modal-title">Parametrlər</div>
+      <div style="width:32px"></div>
+    </div>
+    <div class="settings-list">
+      <div class="settings-row">
+        <span>Tətbiq adı</span>
+        <strong>Yaddaş</strong>
+      </div>
+      <div class="settings-row">
+        <span>Versiya</span>
+        <strong>1.0.0</strong>
+      </div>
+      <div class="settings-row">
+        <span>Not sayı</span>
+        <strong id="statNotes">0</strong>
+      </div>
+      <div class="settings-row">
+        <span>Açıq tapşırıq</span>
+        <strong id="statTodos">0</strong>
+      </div>
+      <div class="settings-row">
+        <span>Xatırlatma</span>
+        <strong id="statReminders">0</strong>
+      </div>
+      <div class="settings-row danger-row">
+        <span>Bütün məlumatları sil</span>
+        <button class="btn btn-danger btn-sm" id="btnClearAll">Sil</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" data-close="settingsModal">Bağla</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

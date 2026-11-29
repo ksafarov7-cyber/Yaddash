@@ -1,0 +1,9 @@
+# Yardimci (build) fayllar - GitHub Pages-a yuklenmir
+tools/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
