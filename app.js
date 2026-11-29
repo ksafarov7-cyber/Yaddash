@@ -133,18 +133,20 @@
   });
 
   /* ---------------- THEME ---------------- */
+  var ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6 8.5 8.5 0 1 0 20.4 14.2Z"/></svg>';
+  var ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/></svg>';
+
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    $('#btnTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
+    $('#btnTheme').innerHTML = theme === 'dark' ? ICON_SUN : ICON_MOON;
+    $('#btnTheme').setAttribute('aria-label', theme === 'dark' ? 'İşıqlı rejimə keç' : 'Qaranlıq rejimə keç');
     try { localStorage.setItem(KEYS.theme, theme); } catch (e) {}
   }
   (function initTheme() {
     var saved = null;
     try { saved = localStorage.getItem(KEYS.theme); } catch (e) {}
-    if (!saved) {
-      saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-    }
-    applyTheme(saved);
+    // Yaddaş işıqlı (Light) rejimdə işləyir - sistem quruluşuna baxmırıq
+    applyTheme(saved === 'dark' ? 'dark' : 'light');
   })();
   $('#btnTheme').addEventListener('click', function () {
     var cur = document.documentElement.getAttribute('data-theme');
@@ -304,7 +306,10 @@
           (t.notes ? '<div class="todo-notes">' + esc(t.notes) + '</div>' : '') +
           '<div class="todo-meta">' +
             '<span class="priority ' + esc(t.priority || 'normal') + '">' + esc(PRIORITY_LABEL[t.priority] || 'Normal') + '</span>' +
-            (dueTxt ? '<span class="due-date' + (overdue ? ' overdue' : '') + '">📅 ' + esc(dueTxt) + '</span>' : '') +
+            (dueTxt ? '<span class="due-date' + (overdue ? ' overdue' : '') + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 11h18"/></svg>' +
+              '<span>' + esc(dueTxt) + '</span></span>' : '') +
           '</div>' +
         '</div>' +
       '</div>';
@@ -406,7 +411,10 @@
         '<div class="reminder-body" data-action="edit">' +
           '<div class="reminder-title' + (r.done ? ' done' : '') + '">' + esc(r.title || 'Xatırlatma') + '</div>' +
           (r.notes ? '<div class="todo-notes">' + esc(r.notes) + '</div>' : '') +
-          '<div class="reminder-meta' + (overdue ? ' overdue' : '') + '">⏰ ' + esc(meta) + '</div>' +
+          '<div class="reminder-meta' + (overdue ? ' overdue' : '') + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/></svg>' +
+          '<span>' + esc(meta) + '</span></div>' +
         '</div>' +
       '</div>';
     }).join('');

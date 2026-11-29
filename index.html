@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="az">
+<html lang="az" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#F2F2F7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Yaddaş">
 <meta name="description" content="Yaddaş — notlar, tapşırıqlar və xatırlatmalar">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <title>Yaddaş</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -21,18 +22,42 @@
   <!-- ÜST PANEL -->
   <header class="topbar">
     <div class="topbar-row">
-      <h1 class="brand">📝 Yaddaş</h1>
+      <h1 class="brand">Yaddaş</h1>
       <div class="topbar-actions">
-        <button id="btnTheme" class="icon-btn" aria-label="Tema dəyiş" title="Tema dəyiş">🌙</button>
-        <button id="btnSettings" class="icon-btn" aria-label="Parametrlər" title="Parametrlər">⚙️</button>
+        <button id="btnTheme" class="icon-btn" aria-label="Tema dəyiş" title="Tema dəyiş">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6 8.5 8.5 0 1 0 20.4 14.2Z"/>
+          </svg>
+        </button>
+        <button id="btnSettings" class="icon-btn" aria-label="Parametrlər" title="Parametrlər">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.98a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.6 1.7 1.7 0 0 0 9.99 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 8.96a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.01Z"/>
+          </svg>
+        </button>
       </div>
     </div>
 
     <!-- TABLAR -->
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="notes" role="tab" aria-selected="true">📒 Notlar</button>
-      <button class="tab" data-tab="todos" role="tab" aria-selected="false">☑️ Tapşırıqlar</button>
-      <button class="tab" data-tab="reminders" role="tab" aria-selected="false">⏰ Xatırlatmalar</button>
+      <button class="tab active" data-tab="notes" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/>
+        </svg>
+        <span>Notlar</span>
+      </button>
+      <button class="tab" data-tab="todos" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 7 2 2 4-4"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>
+        </svg>
+        <span>Tapşırıqlar</span>
+      </button>
+      <button class="tab" data-tab="reminders" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M5 3 2.5 5.5"/><path d="M19 3l2.5 2.5"/>
+        </svg>
+        <span>Xatırlatmalar</span>
+      </button>
     </nav>
   </header>
 
@@ -40,17 +65,30 @@
   <section class="panel active" id="panel-notes">
     <div class="toolbar">
       <div class="search-wrap">
-        <span class="search-icon">🔍</span>
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
         <input type="search" id="notesSearch" class="search-input" placeholder="Notlarda axtar..." autocomplete="off">
       </div>
-      <button id="btnNewNote" class="btn btn-primary btn-block">+ Yeni not</button>
+      <button id="btnNewNote" class="btn btn-primary btn-block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+        <span>Yeni not</span>
+      </button>
     </div>
 
     <div class="notes-grid" id="notesGrid"></div>
     <div class="empty-state" id="notesEmpty">
-      <div class="empty-icon">📝</div>
-      <h3>Heç bir not yoxdur</h3>
-      <p>"Yeni not" düyməsindən ilk notunuzu yazın.</p>
+      <div class="empty-card">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>
+          </svg>
+        </div>
+        <h3>Heç bir not yoxdur</h3>
+        <p>"Yeni not" düyməsindən ilk notunuzu yazın.</p>
+      </div>
     </div>
   </section>
 
@@ -58,10 +96,17 @@
   <section class="panel" id="panel-todos">
     <div class="toolbar">
       <div class="search-wrap">
-        <span class="search-icon">🔍</span>
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
         <input type="search" id="todosSearch" class="search-input" placeholder="Tapşırıqlarda axtar..." autocomplete="off">
       </div>
-      <button id="btnNewTodo" class="btn btn-primary btn-block">+ Yeni tapşırıq</button>
+      <button id="btnNewTodo" class="btn btn-primary btn-block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+        <span>Yeni tapşırıq</span>
+      </button>
     </div>
 
     <div class="filter-row" id="todoFilters">
@@ -72,23 +117,40 @@
 
     <div class="todo-list" id="todosList"></div>
     <div class="empty-state" id="todosEmpty">
-      <div class="empty-icon">☑️</div>
-      <h3>Tapşırıq yoxdur</h3>
-      <p>Gündəlik işlərinizi burada sadalayın.</p>
+      <div class="empty-card">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 7 2 2 4-4"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>
+          </svg>
+        </div>
+        <h3>Tapşırıq yoxdur</h3>
+        <p>Gündəlik işlərinizi burada sadalayın.</p>
+      </div>
     </div>
   </section>
 
   <!-- XATIRLATMALAR -->
   <section class="panel" id="panel-reminders">
     <div class="toolbar">
-      <button id="btnNewReminder" class="btn btn-primary btn-block">+ Yeni xatırlatma</button>
+      <button id="btnNewReminder" class="btn btn-primary btn-block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+        <span>Yeni xatırlatma</span>
+      </button>
     </div>
 
     <div class="reminder-list" id="remindersList"></div>
     <div class="empty-state" id="remindersEmpty">
-      <div class="empty-icon">⏰</div>
-      <h3>Xatırlatma yoxdur</h3>
-      <p>Vacib işlər üçün xatırlatma əlavə edin.</p>
+      <div class="empty-card">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M5 3 2.5 5.5"/><path d="M19 3l2.5 2.5"/>
+          </svg>
+        </div>
+        <h3>Xatırlatma yoxdur</h3>
+        <p>Vacib işlər üçün xatırlatma əlavə edin.</p>
+      </div>
     </div>
   </section>
 </div>
@@ -97,9 +159,17 @@
 <div class="modal-overlay" id="noteModal">
   <div class="modal modal-full">
     <div class="modal-header">
-      <button class="icon-btn" data-close="noteModal" aria-label="Bağla">✕</button>
+      <button class="icon-btn" data-close="noteModal" aria-label="Bağla">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
       <div class="modal-title">Not redaktəsi</div>
-      <button class="icon-btn danger" id="btnDeleteNote" aria-label="Sil">🗑️</button>
+      <button class="icon-btn danger" id="btnDeleteNote" aria-label="Sil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+        </svg>
+      </button>
     </div>
 
     <input type="text" id="noteTitle" class="note-title-input" placeholder="Not başlığı..." autocomplete="off">
@@ -114,11 +184,26 @@
       <button type="button" data-cmd="formatBlock" data-arg="blockquote" title="Sitata">❝</button>
       <button type="button" data-cmd="insertUnorderedList" title="Siyahı">•</button>
       <button type="button" data-cmd="insertOrderedList" title="Nömrəli">1.</button>
-      <button type="button" data-cmd="createLink" title="Link">🔗</button>
-      <button type="button" data-cmd="justifyLeft" title="Sola">⬅️</button>
-      <button type="button" data-cmd="justifyCenter" title="Mərkəzdə">⬌</button>
-      <button type="button" data-cmd="removeFormat" title="Formatı sil">✖️</button>
-      <button type="button" data-cmd="justifyLeft" title="Altdan xətli">—</button>
+      <button type="button" data-cmd="createLink" title="Link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+        </svg>
+      </button>
+      <button type="button" data-cmd="justifyLeft" title="Sola">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 6h18"/><path d="M3 12h12"/><path d="M3 18h15"/>
+        </svg>
+      </button>
+      <button type="button" data-cmd="justifyCenter" title="Mərkəzdə">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 6h18"/><path d="M6 12h12"/><path d="M4.5 18h15"/>
+        </svg>
+      </button>
+      <button type="button" data-cmd="removeFormat" title="Formatı sil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>
+        </svg>
+      </button>
     </div>
 
     <div class="editor-wrap">
@@ -136,9 +221,17 @@
 <div class="modal-overlay" id="todoModal">
   <div class="modal">
     <div class="modal-header">
-      <button class="icon-btn" data-close="todoModal" aria-label="Bağla">✕</button>
+      <button class="icon-btn" data-close="todoModal" aria-label="Bağla">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
       <div class="modal-title">Tapşırıq</div>
-      <button class="icon-btn danger" id="btnDeleteTodo" aria-label="Sil">🗑️</button>
+      <button class="icon-btn danger" id="btnDeleteTodo" aria-label="Sil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+        </svg>
+      </button>
     </div>
     <input type="text" id="todoTitle" class="field" placeholder="Tapşırığın adı..." autocomplete="off">
     <textarea id="todoNotes" class="field" rows="3" placeholder="Qeydlər (istəyə bağlı)..."></textarea>
@@ -164,9 +257,17 @@
 <div class="modal-overlay" id="reminderModal">
   <div class="modal">
     <div class="modal-header">
-      <button class="icon-btn" data-close="reminderModal" aria-label="Bağla">✕</button>
+      <button class="icon-btn" data-close="reminderModal" aria-label="Bağla">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
       <div class="modal-title">Xatırlatma</div>
-      <button class="icon-btn danger" id="btnDeleteReminder" aria-label="Sil">🗑️</button>
+      <button class="icon-btn danger" id="btnDeleteReminder" aria-label="Sil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+        </svg>
+      </button>
     </div>
     <input type="text" id="reminderTitle" class="field" placeholder="Xatırlatma mətni..." autocomplete="off">
     <textarea id="reminderNotes" class="field" rows="3" placeholder="Əlavə qeydlər (istəyə bağlı)..."></textarea>
@@ -193,9 +294,13 @@
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
     <div class="modal-header">
-      <button class="icon-btn" data-close="settingsModal" aria-label="Bağla">✕</button>
+      <button class="icon-btn" data-close="settingsModal" aria-label="Bağla">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
       <div class="modal-title">Parametrlər</div>
-      <div style="width:32px"></div>
+      <div style="width:40px"></div>
     </div>
     <div class="settings-list">
       <div class="settings-row">
