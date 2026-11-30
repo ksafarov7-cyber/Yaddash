@@ -185,15 +185,21 @@
       <input type="text" id="noteTags" class="note-tags-input" placeholder="#etiket1 #etiket2" autocomplete="off">
     </div>
 
-    <div class="math-scroll" id="noteScroll">
-      <div class="math-stack" id="noteStack">
-        <div class="math-mirror" id="noteMirror" aria-hidden="true"></div>
-        <textarea id="noteText" class="math-input" spellcheck="false" autocomplete="off"
-                  autocorrect="off" autocapitalize="sentences" aria-label="Not mətni"></textarea>
+    <div class="math-wrap" id="inkWrap">
+      <div class="math-scroll" id="noteScroll">
+        <div class="math-stack" id="noteStack">
+          <div class="math-mirror" id="noteMirror" aria-hidden="true"></div>
+          <textarea id="noteText" class="math-input" spellcheck="false" autocomplete="off"
+                    autocorrect="off" autocapitalize="sentences" aria-label="Not mətni"></textarea>
+        </div>
       </div>
+      <canvas id="inkCanvas" class="ink-canvas" aria-label="Əl yazısı sahəsi"></canvas>
+      <div class="ink-selbox" id="inkSelBox" hidden></div>
+      <div class="ink-selbar" id="inkSelBar" hidden></div>
     </div>
 
-    <div class="math-bar" id="mathBar" role="toolbar" aria-label="Hesablama düymələri"></div>
+    <div class="ink-pop" id="inkPop" hidden></div>
+    <div class="math-bar" id="mathBar" role="toolbar" aria-label="Alətlər"></div>
   </div>
 </div>
 
@@ -289,7 +295,7 @@
       </div>
       <div class="settings-row">
         <span>Versiya</span>
-        <strong>1.3.0</strong>
+        <strong>1.4.0</strong>
       </div>
       <div class="settings-row">
         <span>Not sayı</span>
@@ -314,6 +320,21 @@
         <div class="settings-block-title">Məzənnə <small>(1 vahid = neçə manat)</small></div>
         <div class="rates-grid" id="ratesGrid"></div>
         <div class="settings-hint">Notda <b>100 $ in manat =</b> yazın. Məzənnəni birbaşa notda da verə bilərsiniz: <b>1 eur = 2 manat</b>.</div>
+      </div>
+      <div class="settings-block">
+        <div class="settings-block-title">Əl yazısı → mətn</div>
+        <div class="settings-row" style="border:0;padding:6px 0">
+          <span>Tanıma xidməti</span>
+          <select id="setRecog" class="field settings-select" aria-label="Tanıma xidməti">
+            <option value="google">Google (açarsız)</option>
+            <option value="claude">Claude (öz API açarınla)</option>
+          </select>
+        </div>
+        <div class="rate-row" id="apiKeyRow" hidden style="margin-top:6px">
+          <label for="setApiKey" style="flex:0 0 74px">API açarı</label>
+          <input id="setApiKey" class="field rate-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…">
+        </div>
+        <div class="settings-hint">Seçdiyin əl yazısı tanınmaq üçün İnternet üzərindən seçilmiş xidmətə göndərilir. API açarı yalnız bu cihazda saxlanılır, ehtiyat nüsxəyə düşmür.</div>
       </div>
       <div class="settings-block">
         <div class="settings-block-title">Ehtiyat nüsxə</div>

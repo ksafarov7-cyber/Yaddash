@@ -1653,3 +1653,142 @@ html[data-theme="dark"] { --grid: rgba(255, 255, 255, 0.055); --paper: #000000; 
   touch-action: manipulation;
 }
 .toast-undo:active { transform: scale(0.94); }
+
+/* ==================================================================
+   v1.4 — sağa çəkəndə səhifə üfüqi genişlənib ekranı "uzaqlaşdırırdı"
+   ================================================================== */
+html, body { max-width: 100%; overscroll-behavior-x: none; }
+@supports (overflow: clip) {
+  html, body, .app { overflow-x: clip; }
+}
+@supports not (overflow: clip) {
+  html { overflow-x: hidden; }
+}
+
+/* ==================================================================
+   v1.4 — ƏL YAZISI (qələm) REJİMİ
+   ================================================================== */
+#noteModal .modal-full { position: relative; }
+.math-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.math-wrap > .math-scroll { flex: 1 1 auto; }
+
+.ink-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+.ink-canvas.ink-off { pointer-events: none; }
+/* Qələm rejimində mətn sahəsi toxunuşu qəbul etmir (klaviatura açılmasın) */
+#noteModal .modal-full.mode-ink .math-input { pointer-events: none; }
+
+/* Seçim qutusu və "Mətnə çevir" paneli */
+.ink-selbox {
+  position: absolute;
+  z-index: 5;
+  border: 1.8px dashed var(--accent);
+  border-radius: 10px;
+  background: rgba(0, 122, 255, 0.06);
+  pointer-events: none;
+}
+.ink-selbar {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sheet-bg);
+  border: 1px solid var(--sheet-line);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.18);
+}
+.ink-selbar button, .sb-busy {
+  border: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sb-main { background: var(--accent); color: #fff; }
+.sb-del { background: rgba(255, 59, 48, 0.12); color: #FF3B30; }
+.sb-busy { color: var(--text-2); cursor: default; }
+.ink-selbar button:active { transform: scale(0.95); }
+
+/* Alt zolaq: qələm alətləri */
+.ik {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ik svg {
+  width: 23px; height: 23px;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.ik.on { background: var(--res-bg); color: var(--res-fg); }
+.ik:disabled { opacity: 0.3; cursor: default; }
+.ik:active:not(:disabled) { transform: scale(0.92); }
+.ik-sep { flex: 0 0 1px; height: 24px; background: var(--sheet-line); margin: 0 3px; }
+.ik .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--sheet-bg); box-shadow: 0 0 0 1.5px var(--sheet-line); }
+.math-bar { justify-content: space-between; gap: 2px; }
+.mk-pen { color: var(--accent); }
+
+/* Rəng / qalınlıq pəncərəsi */
+.ink-pop {
+  position: absolute;
+  left: 12px;
+  z-index: 8;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--sheet-bg);
+  border: 1px solid var(--sheet-line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+.ip-row { display: flex; gap: 10px; align-items: center; }
+.ip-row + .ip-row { margin-top: 10px; }
+.ip-dot {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent;
+  box-shadow: 0 0 0 1.5px var(--sheet-line); cursor: pointer; padding: 0;
+}
+.ip-dot.on { box-shadow: 0 0 0 2.5px var(--accent); }
+.ip-w {
+  width: 54px; height: 32px; border-radius: 10px; border: none; background: var(--sheet-field);
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.ip-w span { display: block; width: 30px; border-radius: 99px; background: var(--text); }
+.ip-w.on { background: var(--res-bg); box-shadow: 0 0 0 2px var(--accent); }
+
+/* Not kartında əl yazısı önizləməsi */
+.note-ink-thumb { display: block; width: 100%; max-height: 96px; color: var(--text-2); margin: 6px 0 2px; }
+
+/* "hidden" atributu həmişə üstün olsun (class-ın display-i onu ləğv etməsin) */
+[hidden] { display: none !important; }
+
+/* Geri al xəbərdarlığı: mətn bir sətirdə, düymə sığır */
+.toast.has-action { max-width: min(92vw, 420px); white-space: nowrap; }
+.toast.has-action > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.toast-undo { flex: 0 0 auto; white-space: nowrap; }
